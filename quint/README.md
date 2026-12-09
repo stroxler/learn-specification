@@ -25,4 +25,15 @@ quint run ticket/TicketFixed.qnt --backend=typescript --max-samples=1 --max-step
 
 The broken run is expected to fail with `atMostOnce`; the repaired run follows the retry without duplicating the ticket. The cache and DDP files contain their own commands. One successful replay is not a proof: `quint verify ticket/TicketFixed.qnt --invariant=atMostOnce --max-steps=6` checks the invariant across all model executions up to a bound. These are checks of the models, not of the Python implementations.
 
+## Run the DDP example on CPU
+
+With a PyTorch installation that supports Gloo, run from this directory (`quint/`):
+
+```sh
+torchrun --standalone --nproc-per-node=2 ddp/uneven_ddp.py
+torchrun --standalone --nproc-per-node=2 ddp/joined_ddp.py
+```
+
+In the first run, rank 0 exits after one batch and rank 1's second `backward()` cannot finish its collective (Gloo can report `Connection closed by peer`). In the second run, `model.join()` keeps rank 0 participating in the remaining DDP collectives, and both ranks print `done`. No optimizer is needed: `backward()` itself triggers the gradient communication.
+
 Sources: [Python cache](https://docs.python.org/3/library/functools.html#functools.cache) · [LangGraph replay](https://docs.langchain.com/oss/python/langgraph/functional-api#resume-and-checkpointing) · [PyTorch DDP Join](https://docs.pytorch.org/tutorials/advanced/generic_join.html)
