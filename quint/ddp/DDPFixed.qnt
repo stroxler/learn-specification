@@ -1,9 +1,18 @@
-/* Python: DDP join lets the exhausted rank match remaining DDP collectives.
+/* Python (joined_ddp.py): the exhausted rank joins the remaining DDP collectives.
 
-# ddp and the process group are set up off-slide. Both ranks run this.
-with ddp.join():
-    for batch in batches[:1 + rank]:
-        ddp(batch).sum().backward()
+import torch
+import torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel as DDP
+
+dist.init_process_group("gloo")
+rank = dist.get_rank()
+model = DDP(torch.nn.Linear(1, 1))
+with model.join():
+    for batch in range(1 + rank):  # rank 0: one batch; rank 1: two
+        print(f"rank {rank}: batch {batch + 1}", flush=True)
+        model(torch.ones(1, 1)).sum().backward()
+print(f"rank {rank}: done", flush=True)
+dist.destroy_process_group()
 */
 module DDPFixed {
   type ShortRank = Training | Shadowing | Exited
